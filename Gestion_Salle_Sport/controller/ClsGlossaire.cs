@@ -1,185 +1,167 @@
 ﻿using System;
 using System.Data;
-using System.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using System.Windows;
 using System.Windows.Controls;
-using System.Xml;
 using System.Text.RegularExpressions;
+using System.Security.Cryptography;
+using System.Text;
+using Gestion_Salle_Sport.utils;
+using System.Diagnostics;
 using Gestion_Salle_Sport.models;
+using MongoDB.Bson;
+using MongoDB.Driver;
 
 namespace Gestion_Salle_Sport.controller
 {
     class ClsGlossaire
     {
-        SqlConnection connec;
-        SqlCommand cmd;
-        SqlDataAdapter dt;
-        SqlDataReader dr;
-        public static ClsGlossaire glos;
 
         //INSTANCIATION
         public static ClsGlossaire GetInstance()
         {
+         ClsGlossaire? glos = null;
             if (glos == null)
                 glos = new ClsGlossaire();
             return glos;
         }
 
-        //LOADING DATA FROM DB
+        // LOADING DATA FROM DB
         public DataTable LoadData(string nomTable)
         {
-            if (!connec.State.ToString().ToLower().Equals("open")) connec.Open();
-            connec = new SqlConnection(SqlConnec.stringConnec);
-            DataTable table = new DataTable();
-            dt = new SqlDataAdapter($"SELECT * FROM {nomTable}", connec);
-            dt.Fill(table);
-            connec.Close();
-
+            var table = new DataTable();
+            using (var connection = new SqlConnection(SqlConnec.stringConnec))
+            using (var adapter = new SqlDataAdapter($"SELECT * FROM {nomTable}", connection))
+            {
+                connection.Open();
+                adapter.Fill(table);
+            }
             return table;
         }
 
         // Nouvelle surcharge pour remplir un WPF DataGrid
-        public void LoadDataGrid(string nomTable,DataGrid grid)
+        public void LoadDataGrid(string nomTable, DataGrid grid)
         {
-            if (grid == null) throw new ArgumentNullException(nameof(grid));
-
-            connec = new SqlConnection(SqlConnec.stringConnec);
-
-            if (connec.State != ConnectionState.Open) connec.Open();
-
-                DataTable table = new DataTable();
-                using (var adapter = new SqlDataAdapter($"SELECT * FROM {nomTable}", connec))
-                {
-                    adapter.Fill(table);
-                }
-
-                // Assigne la DataView comme ItemsSource (thread-safe)
-                if (grid.Dispatcher.CheckAccess())
-                {
-                    grid.ItemsSource = table.DefaultView;
-                }
-                else
-                {
-                    grid.Dispatcher.Invoke(() => grid.ItemsSource = table.DefaultView);
-                }
-                connec.Close();
+            MongoRepository.LoadDataGrid(nomTable, grid);
         }
 
-
-        //DELETE
+        // DELETE
         public void Delete(string nomTable, string nomChamp, string value)
         {
-                connec.Open();
-                cmd = new SqlCommand($"DELETE FROM {nomTable} WHERE {nomChamp}=@id", connec);
+            using (var connection = new SqlConnection(SqlConnec.stringConnec))
+            using (var cmd = new SqlCommand($"DELETE FROM {nomTable} WHERE {nomChamp}=@id", connection))
+            {
+                connection.Open();
                 cmd.Parameters.AddWithValue("@id", value);
                 cmd.ExecuteNonQuery();
-                connec.Close();
+            }
         }
 
-        //ABONNEMENT
-
-        //ENREIGISTRER
-        public void SaveAbonnement(Abonnement ab)
+        // --- CRUD abrégés (exemples) ---
+        public string SaveAbonnement(Abonnement ab)
         {
-                connec.Open();
-                cmd = new SqlCommand("INSERT INTO abonnement (type_abonnement,prix_mensuel,duree_mois) VALUES (@type_abonnement,@prix_mensuel,@duree_mois)", connec);
-                cmd.Parameters.AddWithValue("@type_abonnement", ab.Type_abonnement);
-                cmd.Parameters.AddWithValue("@prix_mensuel", ab.Prix_mensuel);
-                cmd.Parameters.AddWithValue("@duree_mois", ab.Duree_mois);
-                cmd.ExecuteNonQuery();
-                connec.Close();
-            }
+            return MongoRepository.SaveAbonnement(ab);
+        }
 
-
-        //UPDATE ABONNEMENT
         public void UpdateAbonnement(Abonnement ab)
         {
-                connec.Open();
-                cmd = new SqlCommand("UPDATE abonnement SET type_abonnement=@type_abonnement,prix_mensuel=@prix_mensuel,duree_mois=@prix_mensuel WHERE id=@id", connec);
-                cmd.Parameters.AddWithValue("@id", ab.Id);
-                cmd.Parameters.AddWithValue("@type_abonnement", ab.Type_abonnement);
-                cmd.Parameters.AddWithValue("@prix_mensuel", ab.Prix_mensuel);
-                cmd.Parameters.AddWithValue("@duree_mois", ab.Duree_mois);
+            if (ab == null) throw new ArgumentNullException(nameof(ab));
 
-            cmd.ExecuteNonQuery();
-                connec.Close();
+            // Si legacy Id présent, tenter mise à jour par legacyId, sinon on ne fait rien ici.
+            if (ab.Id != 0)
+            {
+                var res = MongoRepository.UpdateAbonnementByLegacyId(ab.Id, ab);
+                Debug.WriteLine($"UpdateAbonnement (legacy) Matched={res.MatchedCount} Modified={res.ModifiedCount}");
+            }
+            else
+            {
+                Debug.WriteLine("UpdateAbonnement: legacyId absent; use UpdateAbonnementByObjectId with _id.");
+            }
         }
-
 
         //ABONNES
 
-        //ENREIGISTRER
+        //ENREGISTRER
         public void SaveAbonne(Abonne abonne)
         {
-                connec.Open();
-                cmd = new SqlCommand("INSERT INTO abonne (nom,prenom,email,phone) VALUES (@nom,@prenom,@email,@phone)", connec);
-                cmd.Parameters.AddWithValue("@nom", abonne.Nom);
-                cmd.Parameters.AddWithValue("@prenom", abonne.Prenom);
-                cmd.Parameters.AddWithValue("@email", abonne.Email);
-                cmd.Parameters.AddWithValue("@phone", abonne.Phone);
+            using (var connection = new SqlConnection(SqlConnec.stringConnec))
+            using (var cmd = new SqlCommand("INSERT INTO abonne (nom,prenom,email,phone,abonnement) VALUES (@nom,@prenom,@email,@phone,@abonnement)", connection))
+            {
+                connection.Open();
+                cmd.Parameters.AddWithValue("@nom", abonne.Nom ?? string.Empty);
+                cmd.Parameters.AddWithValue("@prenom", abonne.Prenom ?? string.Empty);
+                cmd.Parameters.AddWithValue("@email", abonne.Email ?? string.Empty);
+                cmd.Parameters.AddWithValue("@phone", abonne.Phone ?? string.Empty);
+                cmd.Parameters.AddWithValue("@abonnement", abonne.Abonnement);
                 cmd.ExecuteNonQuery();
-                connec.Close();
+            }
         }
-
 
         //UPDATE abonne
         public void UpdateAbonne(Abonne abonne)
         {
-                connec.Open();
-                cmd = new SqlCommand("UPDATE abonnes SET nom=@designation,prenom=@description,email=@prix,phone=@facture WHERE id=@id", connec);
+            using (var connection = new SqlConnection(SqlConnec.stringConnec))
+            using (var cmd = new SqlCommand("UPDATE abonne SET nom=@nom,prenom=@prenom,email=@email,phone=@phone,abonnement=@abonnement WHERE id=@id", connection))
+            {
+                connection.Open();
                 cmd.Parameters.AddWithValue("@id", abonne.Id);
-                cmd.Parameters.AddWithValue("@designation", abonne.Nom);
-                cmd.Parameters.AddWithValue("@description", abonne.Prenom);
-                cmd.Parameters.AddWithValue("@prix", abonne.Email);
-                cmd.Parameters.AddWithValue("@facture", abonne.Phone);
+                cmd.Parameters.AddWithValue("@nom", abonne.Nom ?? string.Empty);
+                cmd.Parameters.AddWithValue("@prenom", abonne.Prenom ?? string.Empty);
+                cmd.Parameters.AddWithValue("@email", abonne.Email ?? string.Empty);
+                cmd.Parameters.AddWithValue("@phone", abonne.Phone ?? string.Empty);
+                cmd.Parameters.AddWithValue("@abonnement", abonne.Abonnement);
+
                 cmd.ExecuteNonQuery();
-                connec.Close();
+            }
         }
 
         //Facture
 
-        //ENREIGISTRER
+        //ENREGISTRER
         public void SaveFacture(Facture facture)
         {
-                connec.Open();
-                cmd = new SqlCommand("INSERT INTO facture (id_abonne,montant,statut) VALUES (@abonne,@facture,@montant,@statut)", connec);
-                cmd.Parameters.AddWithValue("@abonne", facture.Id_abonne);
+            using (var connection = new SqlConnection(SqlConnec.stringConnec))
+            using (var cmd = new SqlCommand("INSERT INTO facture (id_abonne,montant,statut) VALUES (@id_abonne,@montant,@statut)", connection))
+            {
+                connection.Open();
+                cmd.Parameters.AddWithValue("@id_abonne", facture.Id_abonne);
                 cmd.Parameters.AddWithValue("@montant", facture.Montant);
-                cmd.Parameters.AddWithValue("@statut", facture.Statut);
+                cmd.Parameters.AddWithValue("@statut", facture.Statut ?? string.Empty);
                 cmd.ExecuteNonQuery();
-                connec.Close();
-            
+            }
         }
-
 
         //UPDATE Facture
         public void UpdateFacture(Facture facture)
         {
-                connec.Open();
-                cmd = new SqlCommand("UPDATE Facture SET id_abonne=@nom,montant=@phone,statut=@country WHERE id=@id", connec);
+            using (var connection = new SqlConnection(SqlConnec.stringConnec))
+            using (var cmd = new SqlCommand("UPDATE facture SET id_abonne=@id_abonne,montant=@montant,statut=@statut WHERE id=@id", connection))
+            {
+                connection.Open();
                 cmd.Parameters.AddWithValue("@id", facture.Id);
-                cmd.Parameters.AddWithValue("@nom", facture.Id_abonne);
-                cmd.Parameters.AddWithValue("@phone", facture.Montant);
-                cmd.Parameters.AddWithValue("@country", facture.Statut);
+                cmd.Parameters.AddWithValue("@id_abonne", facture.Id_abonne);
+                cmd.Parameters.AddWithValue("@montant", facture.Montant);
+                cmd.Parameters.AddWithValue("@statut", facture.Statut ?? string.Empty);
                 cmd.ExecuteNonQuery();
-                connec.Close();
+            }
         }
-
 
         //PAIEMENT
 
-        //ENREIGISTRER
+        //ENREGISTRER
         public void SavePaiement(Paiement paiement)
         {
             try
             {
-                connec.Open();
-                cmd = new SqlCommand("INSERT INTO paiement (id_facture,montant,mode_paiement) VALUES (@id_facture,@montant,@mode_paiement)", connec);
-                cmd.Parameters.AddWithValue("@id_facture", paiement.Id_facture);
-                cmd.Parameters.AddWithValue("@montant", paiement.Montant);
-                cmd.Parameters.AddWithValue("@mode_paiement", paiement.Mode_paiement);
-                cmd.ExecuteNonQuery();
-                connec.Close();
+                using (var connection = new SqlConnection(SqlConnec.stringConnec))
+                using (var cmd = new SqlCommand("INSERT INTO paiement (id_facture,montant,mode_paiement) VALUES (@id_facture,@montant,@mode_paiement)", connection))
+                {
+                    connection.Open();
+                    cmd.Parameters.AddWithValue("@id_facture", paiement.Id_facture);
+                    cmd.Parameters.AddWithValue("@montant", paiement.Montant);
+                    cmd.Parameters.AddWithValue("@mode_paiement", paiement.Mode_paiement ?? string.Empty);
+                    cmd.ExecuteNonQuery();
+                }
             }
             catch (Exception ex)
             {
@@ -190,18 +172,17 @@ namespace Gestion_Salle_Sport.controller
         //UPDATE PAIEMENT
         public void UpdatePaiement(Paiement paiement)
         {
-                connec.Open();
-                cmd = new SqlCommand("UPDATE paiement SET id_facture=@id_facture,montant=@montant,mode_paiement=@mode_paiement WHERE id=@id", connec);
+            using (var connection = new SqlConnection(SqlConnec.stringConnec))
+            using (var cmd = new SqlCommand("UPDATE paiement SET id_facture=@id_facture,montant=@montant,mode_paiement=@mode_paiement WHERE id=@id", connection))
+            {
+                connection.Open();
                 cmd.Parameters.AddWithValue("@id", paiement.Id);
                 cmd.Parameters.AddWithValue("@id_facture", paiement.Id_facture);
                 cmd.Parameters.AddWithValue("@montant", paiement.Montant);
-                cmd.Parameters.AddWithValue("@mode_paiement", paiement.Mode_paiement);
+                cmd.Parameters.AddWithValue("@mode_paiement", paiement.Mode_paiement ?? string.Empty);
                 cmd.ExecuteNonQuery();
-                cmd.ExecuteNonQuery();
-                connec.Close();
-            
+            }
         }
-
 
         //RAPPORT
         public DataSet get_Report_All(string nomTable)
@@ -217,7 +198,6 @@ namespace Gestion_Salle_Sport.controller
             return dst;
         }
 
-
         //COMBO BOX LOADING (WPF)
         public void loadCombo(string nomTable, string nomchamp, ComboBox comb1)
         {
@@ -225,53 +205,51 @@ namespace Gestion_Salle_Sport.controller
             if (string.IsNullOrWhiteSpace(nomTable) || string.IsNullOrWhiteSpace(nomchamp)) return;
 
             var dtLocal = new DataTable();
-            
-                using (var connection = new SqlConnection(SqlConnec.stringConnec))
-                using (var adapter = new SqlDataAdapter($"SELECT {nomchamp} FROM {nomTable}", connection))
-                {
-                    connection.Open();
-                    adapter.Fill(dtLocal);
-                }
-
-                Action addItems = () =>
-                {
-                    comb1.Items.Clear();
-                    foreach (DataRow row in dtLocal.Rows)
-                    {
-                        comb1.Items.Add(row[0]);
-                    }
-                };
-
-                if (comb1.Dispatcher.CheckAccess())
-                    addItems();
-                else
-                    comb1.Dispatcher.Invoke(addItems);
+            using (var connection = new SqlConnection(SqlConnec.stringConnec))
+            using (var adapter = new SqlDataAdapter($"SELECT {nomchamp} FROM {nomTable}", connection))
+            {
+                connection.Open();
+                adapter.Fill(dtLocal);
             }
+
+            Action addItems = () =>
+            {
+                comb1.Items.Clear();
+                foreach (DataRow row in dtLocal.Rows)
+                {
+                    comb1.Items.Add(row[0]);
+                }
+            };
+
+            if (comb1.Dispatcher.CheckAccess())
+                addItems();
+            else
+                comb1.Dispatcher.Invoke(addItems);
+        }
 
         //COMBO BOX LOADING USING VIEWS
-
         public void loadView(string ViewName, ComboBox comb1)
         {
-            if (!connec.State.ToString().ToLower().Equals("open")) connec.Open();
-            DataTable table = new DataTable();
-            dt = new SqlDataAdapter("SELECT * " + " FROM " + ViewName, connec);
-            try
+            if (comb1 == null) throw new ArgumentNullException(nameof(comb1));
+            var dtLocal = new DataTable();
+            using (var connection = new SqlConnection(SqlConnec.stringConnec))
+            using (var adapter = new SqlDataAdapter("SELECT * FROM " + ViewName, connection))
             {
-                DataTable dt1 = new DataTable();
-                dt.Fill(dt1);
+                connection.Open();
+                adapter.Fill(dtLocal);
+            }
 
-                foreach (DataRow dr in dt1.Rows)
+            Action addItems = () =>
+            {
+                comb1.Items.Clear();
+                foreach (DataRow dr in dtLocal.Rows)
                 {
-                    comb1.Items.Add(dr[1]);
+                    if (dr.Table.Columns.Count > 1)
+                        comb1.Items.Add(dr[1]);
                 }
+            };
 
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("Erreur" + ex.Message);
-            }
-
-            connec.Close();
+            if (comb1.Dispatcher.CheckAccess()) addItems(); else comb1.Dispatcher.Invoke(addItems);
         }
 
         public string getcode_Combo(string nomTable, string nomChampId, string nomChamp, string valeur)
@@ -279,16 +257,19 @@ namespace Gestion_Salle_Sport.controller
             string IdData = "";
             try
             {
-                if (!connec.State.ToString().ToLower().Equals("open")) connec.Open();
-                cmd = new SqlCommand("select " + nomChampId + " from " + nomTable + " where " + nomChamp + "=@a", connec);
-                cmd.Parameters.AddWithValue("@a", valeur);
-                dr = cmd.ExecuteReader();
-                while (dr.Read())
+                using (var connection = new SqlConnection(SqlConnec.stringConnec))
+                using (var cmd = new SqlCommand($"select {nomChampId} from {nomTable} where {nomChamp}=@a", connection))
                 {
-                    IdData = dr[nomChampId].ToString();
+                    connection.Open();
+                    cmd.Parameters.AddWithValue("@a", valeur);
+                    using (var dr = cmd.ExecuteReader())
+                    {
+                        if (dr.Read())
+                        {
+                            IdData = dr[nomChampId].ToString() ?? string.Empty;
+                        }
+                    }
                 }
-                cmd.Dispose();
-                connec.Close();
             }
             catch (Exception ex)
             {
@@ -298,7 +279,7 @@ namespace Gestion_Salle_Sport.controller
             return IdData;
         }
 
-        public void Recherche(string nomTable,string SearchField,string referencedField, DataGrid grid)
+        public void Recherche(string nomTable, string SearchField, string referencedField, DataGrid grid)
         {
             if (grid == null) throw new ArgumentNullException(nameof(grid));
             if (string.IsNullOrWhiteSpace(nomTable) || string.IsNullOrWhiteSpace(referencedField)) return;
@@ -322,6 +303,47 @@ namespace Gestion_Salle_Sport.controller
 
             Action apply = () => grid.ItemsSource = dtLocal.DefaultView;
             if (grid.Dispatcher.CheckAccess()) apply(); else grid.Dispatcher.Invoke(apply);
+        }
+
+        // -----------------------
+        // UTILITAIRES USERS
+        // -----------------------
+
+        // Charge users (sans passcode) dans un DataGrid
+        public void LoadUsersGrid(DataGrid grid)
+        {
+            MongoRepository.LoadUsersGrid(grid);
+        }
+
+        // Enregistre un utilisateur : passcode doit être déjà hashé (hex SHA256) si vous l'envoyez tel quel.
+        public string SaveUser(string nom, string passcodeHashHex, string role)
+        {
+            return MongoRepository.SaveUser(nom, passcodeHashHex, role);
+        }
+        // -----------------------
+        // AUTHENTIFICATION (table users) - version instrumentée
+        // -----------------------
+        public AuthenticationResult AuthenticateUser(string username, string password, string selectedRole)
+        {
+            // déléguer à MongoRepository
+            return MongoRepository.AuthenticateUser(username, password, selectedRole);
+        }
+
+        // Méthode utilitaire pour debug : nombre d'utilisateurs dans la table
+        public int GetCountOf(string nomTable)
+        {
+            return MongoRepository.GetCountOf(nomTable);
+        }
+
+        // Remplacez l'ancienne méthode ComputeSha256Hex par cette version publique
+        public static string ComputeSha256Hex(string input)
+        {
+            if (input == null) return string.Empty;
+            using var sha = SHA256.Create();
+            var bytes = sha.ComputeHash(Encoding.UTF8.GetBytes(input));
+            var sb = new StringBuilder(bytes.Length * 2);
+            foreach (var b in bytes) sb.Append(b.ToString("x2"));
+            return sb.ToString();
         }
     }
 }

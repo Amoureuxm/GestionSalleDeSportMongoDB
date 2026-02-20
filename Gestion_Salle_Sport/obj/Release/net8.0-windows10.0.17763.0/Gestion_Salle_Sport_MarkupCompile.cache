@@ -1,0 +1,20 @@
+﻿Gestion_Salle_Sport
+
+
+winexe
+C#
+.cs
+C:\Users\Phil-Bauma\Documents\Visual Studio 2022\Templates\ProjectTemplates\Gestion_Salle_Sport\Gestion_Salle_Sport\obj\Release\net8.0-windows10.0.17763.0\
+Gestion_Salle_Sport
+none
+false
+TRACE;RELEASE;NET;NET8_0;NETCOREAPP;WINDOWS;WINDOWS10_0_17763_0;NET5_0_OR_GREATER;NET6_0_OR_GREATER;NET7_0_OR_GREATER;NET8_0_OR_GREATER;NETCOREAPP3_0_OR_GREATER;NETCOREAPP3_1_OR_GREATER;WINDOWS10_0_17763_0_OR_GREATER;WINDOWS8_0_OR_GREATER;WINDOWS7_0_OR_GREATER
+C:\Users\Phil-Bauma\Documents\Visual Studio 2022\Templates\ProjectTemplates\Gestion_Salle_Sport\Gestion_Salle_Sport\App.xaml
+4-2114895989
+1-1548078874
+171428067911
+220-1156463436
+MainWindow.xaml;view\dialogs\LoginPage.xaml;view\dialogs\UserManagementWindow.xaml;view\userControls\inputTxt.xaml;
+
+False
+

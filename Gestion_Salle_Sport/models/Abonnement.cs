@@ -1,12 +1,8 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace Gestion_Salle_Sport.models
 {
-    internal class Abonnement
+    public class Abonnement
     {
         private int id;
         private string? type_abonnement;

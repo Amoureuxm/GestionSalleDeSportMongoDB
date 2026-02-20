@@ -8,7 +8,7 @@ namespace Gestion_Salle_Sport.controller
 {
     internal class SqlConnec
     {
-        public static string stringConnec = /*server=192.168.0.100,1433;*/"server=localhost;database=SalleDeSportBd;uid=sa; password=philserver;";//Integrated Security="True"
+        public static string stringConnec = /*server=192.168.0.100,1433;*/"server=localhost;database=SalleDeSportBd;uid=sa; password=philserver;TrustServerCertificate=True";//Integrated Security="True"
 
     }
 }

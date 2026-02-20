@@ -32,21 +32,47 @@
             <Rectangle Grid.Column="2" Fill="Khaki" />
 
             <!--CHAMP RECHERCHE-->
-            <TextBox Name="Recherche" Text="Rechercher ici" Height="40" VerticalAlignment="top"
-                 TextAlignment="Center" />
-            
+            <TextBox Name="Recherche" Height="40" VerticalAlignment="top"
+                 TextAlignment="Center" TextChanged="Recherche_TextChanged" />
+
             <!-- Centre: DataGrid principal pour démonstration -->
             <DataGrid Grid.Column="1" SelectionChanged="TableauPrincipal_SelectionChanged"
                   x:Name="TableauPrincipal"
                   AutoGenerateColumns="True"
                   IsReadOnly="True"
                   Margin="10" />
-
+            <TextBlock Grid.Column="0" Name="logo" Margin="10,0,10,0"
+                       VerticalAlignment="Center" HorizontalAlignment="Center"
+                       FontWeight="UltraBold" Foreground="DarkBlue"
+                       FontSize="26" Height="37" FontFamily="Garamond"/>
+            
             <!-- Droite : TabControl par modèle -->
             <TabControl Grid.Column="2" Margin="10" Name="tabControlMain"
-                    SelectionChanged="tabControlMain_SelectionChanged">
+                        SelectionChanged="tabControlMain_SelectionChanged">
                 <!-- Dashboard -->
-                <TabItem Header="Dashboard" Tag="dashboard">
+                <TabItem Header="Dashboard" Tag="abonne">
+                    <TabItem.Resources>
+                        <Style x:Key="DashButton" TargetType="Button">
+                            <Setter Property="Background" Value="#246BCE"/>
+                            <Setter Property="Foreground" Value="White"/>
+                            <Setter Property="Padding" Value="10,6"/>
+                            <Setter Property="Margin" Value="6"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                            <Setter Property="BorderThickness" Value="0"/>
+                            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                            <Setter Property="VerticalContentAlignment" Value="Center"/>
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border Background="{TemplateBinding Background}" CornerRadius="8" SnapsToDevicePixels="True">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        </Border>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </TabItem.Resources>
+
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -54,24 +80,72 @@
                         </Grid.ColumnDefinitions>
 
                         <StackPanel Grid.Column="1" Margin="6" VerticalAlignment="Top">
-                            <TextBlock Text="Dashboard/ Tableau de bord" FontWeight="Bold" Margin="0,0,0,8"/>
-                            <userControls:inputTxt Placeholder="ID" x:Name="txtClientId" Margin="0,0,0,6" />
-                            <userControls:inputTxt Placeholder="noms" x:Name="txtClientNom" Margin="0,0,0,6" />
-                            <userControls:inputTxt Placeholder="numero telephone" x:Name="txtClientPhone" Margin="0,0,0,6" />
-                            <userControls:inputTxt Placeholder="email" x:Name="txtClientEmail" Margin="0,0,0,12" />
+                            <TextBlock Text="Dashboard / Tableau de bord" FontWeight="Bold" Margin="0,0,0,8"/>
 
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                <Button Content="Save" RenderTransformOrigin="-1.126,0.631" Name="Save" />
-                                <Button Content="Update" Margin="4" Name="Update"/>
-                                <Button Content="Modify" Name="Modify" RenderTransformOrigin="-1.126,0.631"/>
-                                <Button Content="Delete" Name="detele" Margin="4"/>
-                            </StackPanel>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" Height="420">
+                                <StackPanel Orientation="Vertical" >
+
+                                    <!--Button Connexion-->        
+                                    <Button Grid.Row="0" Name="connexion" Style="{StaticResource DashButton}" Content="Connexion" Click="OpenLogin_Click"/>
+                                    <!-- Groupe Abonnés -->
+                                    <GroupBox Header="Abonnés" Margin="0,6,0,6">
+                                        <WrapPanel Orientation="Horizontal">
+                                            <Button Name="BtnIdAbonnes" Style="{StaticResource DashButton}" Content="ID Abonnés" Click="DashboardButton_Click"/>
+                                            <Button Name="BtnAbonnes" Style="{StaticResource DashButton}" Content="Abonnés" Click="DashboardButton_Click"/>
+                                            <Button Name="BtnFacturePayee" Style="{StaticResource DashButton}" Content="Facture Payee" Click="DashboardButton_Click"/>
+                                            <Button Name="BtnFactureAttente" Style="{StaticResource DashButton}" Content="Facture Attente" Click="DashboardButton_Click"/>
+                                            <Button Name="BtnAbonneFactureAnnulee" Style="{StaticResource DashButton}" Content="Facture annulee" Click="DashboardButton_Click"/>
+                                            <Button Name="BtnNombreAbonne" Style="{StaticResource DashButton}" Content="Nbr abonnes" Click="DashboardButton_Click"/>
+                                            <Button Name="BtnVVIP" Style="{StaticResource DashButton}" Content="VVIP" Click="DashboardButton_Click"/>
+                                            <Button Name="BtnAbonnesStandard" Style="{StaticResource DashButton}" Content="Abonnés Standard" Click="DashboardButton_Click"/>
+                                            <Button Name="BtnAbonnesVIP" Style="{StaticResource DashButton}" Content="Abonnés VIP" Click="DashboardButton_Click"/>
+                                        </WrapPanel>
+                                    </GroupBox>
+
+                                    <!-- Groupe Factures -->
+                                    <GroupBox Header="Factures" Margin="0,6,0,6">
+                                        <WrapPanel Orientation="Horizontal">
+                                            <Button Name="BtnListeFactures" Style="{StaticResource DashButton}" Content="Liste Factures" Click="DashboardButton_Click"/>
+                                            <Button Name="BtnFacturesPayee" Style="{StaticResource DashButton}" Content="Facture Payee" Click="DashboardButton_Click"/>
+                                            <Button Name="BtnFacturesAttente" Style="{StaticResource DashButton}" Content="Facture en attente" Click="DashboardButton_Click"/>
+                                            <Button Name="BtnFacturesAnnulee" Style="{StaticResource DashButton}" Content="Facture annulee" Click="DashboardButton_Click"/>
+                                            <Button Name="BtnCreerFacture" Style="{StaticResource DashButton}" Content="Créer Facture" Click="DashboardButton_Click"/>
+                                            <Button Name="BtnPayerFacture" Style="{StaticResource DashButton}" Content="Payer Facture" Click="DashboardButton_Click"/>
+                                        </WrapPanel>
+                                    </GroupBox>
+
+                                    <!-- Groupe Paiements -->
+                                    <GroupBox Header="Paiements" Margin="0,6,0,6">
+                                        <WrapPanel Orientation="Horizontal">
+                                            <Button Name="BtnCreerPaiement" Style="{StaticResource DashButton}" Content="Créer Paiement" Click="DashboardButton_Click"/>
+                                            <Button Name="BtnListePaiements"  Style="{StaticResource DashButton}" Content="Liste Paiements" Click="DashboardButton_Click"/>
+                                        </WrapPanel>
+                                    </GroupBox>
+
+                                    <!-- Groupe Abonnements -->
+                                    <GroupBox Header="Abonnements" Margin="0,6,0,6">
+                                        <WrapPanel Orientation="Horizontal">
+                                            <Button Name="BtnAbonnements" Style="{StaticResource DashButton}" Content="Abonnements" Click="DashboardButton_Click"/>
+                                            <Button Name="BtnNouveauxAbonnements" Style="{StaticResource DashButton}" Content="Nouveaux Abonnements" Click="DashboardButton_Click"/>
+                                        </WrapPanel>
+                                    </GroupBox>
+
+                                    <!-- Groupe Outils -->
+                                    <GroupBox Header="Outils" Margin="0,6,0,6">
+                                        <WrapPanel Orientation="Horizontal">
+                                            <Button Name="BtnRapports" Style="{StaticResource DashButton}" Content="Rapports" Click="DashboardButton_Click"/>
+                                            <Button Name="BtnParametres" Style="{StaticResource DashButton}" Content="Paramètres" Click="DashboardButton_Click"/>
+                                        </WrapPanel>
+                                    </GroupBox>
+
+                                </StackPanel>
+                            </ScrollViewer>
                         </StackPanel>
                     </Grid>
                 </TabItem>
 
                 <!-- Abonnes -->
-                <TabItem Header="Abonnes" Tag="abonnes">
+                <TabItem Header="Abonnes" Tag="Abonnes">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -85,19 +159,20 @@
                             <userControls:inputTxt Placeholder="Prenom" x:Name="PrenomAbonne" Margin="0,0,0,6" />
                             <userControls:inputTxt Placeholder="Email" x:Name="EmailAbonne" Margin="0,0,0,6" />
                             <userControls:inputTxt Placeholder="Phone" x:Name="PhoneAbonne" Margin="0,0,0,6" />
+                            <userControls:inputTxt Placeholder="Abonnement" x:Name="AbonnementAbonne" Margin="0,0,0,6" />
 
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                                 <Button Content="Save" Name="SaveAbonne" Click="SaveAbonne_Click"/>
-                                <Button Content="Update" Margin="4" Name="UpdateAbonne" />
-                                <Button Content="Modify" Name="ModifyAbonne"  />
-                                <Button Content="Delete" Name="deteleAbonne"  Margin="4"/>
+                                <Button Content="Update" Margin="4" Name="UpdateAbonne" Click="UpdateAbonne_Click" />
+                                <Button Content="Modify" Name="ModifyAbonne" Click="ModifyAbonne_Click" />
+                                <Button Content="Delete" Name="deteleAbonne" Click="deteleAbonne_Click"  Margin="4"/>
                             </StackPanel>
                         </StackPanel>
                     </Grid>
                 </TabItem>
 
                 <!-- Abonnement -->
-                <TabItem Header="Abonnement" Tag="Abonnement">
+                <TabItem Header="Abonnement" Tag="abonnement">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -110,19 +185,19 @@
                             <userControls:inputTxt Placeholder="type Abonnement" x:Name="typeAbonnement" Margin="0,0,0,6" />
                             <userControls:inputTxt Placeholder="Prix mensuel" x:Name="prixMensuelAbonnement" Margin="0,0,0,6" />
                             <userControls:inputTxt Placeholder="Duree Abonnement" x:Name="dureeAbonnement" Margin="0,0,0,12" />
-                            
+
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                <Button Content="Save" Name="SaveAbonnement" />
-                                <Button Content="Update" Margin="4" Name="UpdateAbonnement" />
-                                <Button Content="Modify" Name="ModifyAbonnement" />
-                                <Button Content="Delete" Name="deteleAbonnement" Margin="4"/>
+                                <Button Content="Save" Name="SaveAbonnement" Click="SaveAbonnement_Click" />
+                                <Button Content="Update" Margin="4" Name="UpdateAbonnement" Click="UpdateAbonnement_Click"/>
+                                <Button Content="Modify" Name="ModifyAbonnement" Click="ModifyAbonnement_Click" />
+                                <Button Content="Delete" Name="deteleAbonnement" Margin="4" Click="deteleAbonnement_Click"/>
                             </StackPanel>
                         </StackPanel>
                     </Grid>
                 </TabItem>
 
                 <!-- Facture -->
-                <TabItem Header="Facture" Tag="Facture">
+                <TabItem Header="Facture" Tag="facture">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -137,17 +212,17 @@
                             <userControls:inputTxt Placeholder="Statut" x:Name="statutFacture" Margin="0,0,0,6" />
 
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                <Button Content="Save" Name="SaveStocks" />
-                                <Button Content="Update" Margin="4" Name="UpdateFacture" />
-                                <Button Content="Modify" Name="ModifyFacture" />
-                                <Button Content="Delete" Name="deteleFacture" Margin="4"/>
+                                <Button Content="Save" Name="SaveFacture" Click="SaveFacture_Click" />
+                                <Button Content="Update" Margin="4" Name="UpdateFacture" Click="UpdateFacture_Click" />
+                                <Button Content="Modify" Name="ModifyFacture" Click="ModifyFacture_Click"/>
+                                <Button Content="Delete" Name="deteleFacture" Margin="4" Click="deteleFacture_Click"/>
                             </StackPanel>
                         </StackPanel>
                     </Grid>
                 </TabItem>
 
                 <!-- Paiement -->
-                <TabItem Header="Ventes" Tag="ventes">
+                <TabItem Header="Paiement" Tag="paiement">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -162,10 +237,10 @@
                             <userControls:inputTxt Placeholder="mode payemnt" x:Name="modePaiement" Margin="0,0,0,6" />
 
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                <Button Content="Save" Name="SavePaiement"/>
-                                <Button Content="Update" Margin="4" Name="UpdatePaiement"/>
-                                <Button Content="Modify" Name="ModifyPaiement" />
-                                <Button Content="Delete" Name="detelePaiement" Margin="4"/>
+                                <Button Content="Save" Name="SavePaiement" Click="SavePaiement_Click"/>
+                                <Button Content="Update" Margin="4" Name="UpdatePaiement" Click="UpdatePaiement_Click"/>
+                                <Button Content="Modify" Name="ModifyPaiement" Click="ModifyPaiement_Click" />
+                                <Button Content="Delete" Name="detelePaiement" Margin="4" Click="detelePaiement_Click"/>
                             </StackPanel>
                         </StackPanel>
                     </Grid>
@@ -175,7 +250,7 @@
         </Grid>
 
         <TextBlock
-        Name="davidoGriff" Text="Meshack Business"
+        Name="logoTitre" Text="Gestion Salle de sport"
         Grid.Row="0"
         VerticalAlignment="Center"
         HorizontalAlignment="Center"
@@ -183,6 +258,16 @@
         FontWeight="Bold"
         Foreground="#fff"
         Margin="6" />
+
+        <TextBlock
+            Name="txtNbrAbonne"
+            Grid.Row="0"
+            VerticalAlignment="Center"
+            HorizontalAlignment="Right"
+            FontSize="12"
+            FontWeight="Bold"
+            Foreground="#fff"
+            Margin="6" />
 
     </Grid>
 </Window>
